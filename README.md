@@ -1,16 +1,14 @@
-# Secure Transfer Integrity Lab
+# Secure Grade Submission Integrity Lab
 
-An original educational Python project that demonstrates how a receiver can reject tampered and replayed messages using **HMAC-SHA256** and sequence numbers.
+An educational Python application demonstrating how a **University Registrar (Receiver)** detects and rejects tampered grades or replayed submissions sent by a **Professor (Sender)** over an untrusted campus network using **HMAC-SHA256** signatures and sequence numbers.
 
-## What it demonstrates
+## Threat Model & What it Demonstrates
 
-- Sender signs a structured message with an HMAC-SHA256 session key.
-- The network panel is deliberately untrusted: edit the JSON to simulate a data-modification attempt.
-- The receiver independently verifies the HMAC before accepting the message.
-- Sequence numbers allow the receiver to reject a valid packet that is sent again (a replay attack).
-- A security activity log can be exported as CSV.
-
-This is a classroom simulation. Real applications should use established secure protocols such as HTTPS/TLS and managed authentication systems.
+- **Professor (Sender)** signs an official student grade record using an HMAC-SHA256 session key.
+- **Untrusted Campus Network**: Simulates a student or adversary attempting a **Data Modification Attack** (e.g. changing `Final Grade: F` to `Final Grade: A+` or modifying marks in transit).
+- **Registrar (Receiver)** independently re-computes the HMAC-SHA256 signature using the shared secret session key before accepting the grade into student records.
+- **Replay Attack Protection**: Sequence numbers ensure the Registrar rejects duplicate or out-of-order grade packets (e.g., re-submitting a passing grade from a previous term).
+- **Security Audit Logging**: All actions (signing, network tampering, verification pass/fail, key rotation) are logged and exportable to CSV.
 
 ## Requirements
 
@@ -19,26 +17,26 @@ This is a classroom simulation. Real applications should use established secure 
 
 No external packages are required.
 
-## Run
+## How to Run
 
 ```powershell
 python app.py
 ```
 
-## Suggested demonstration
+## Step-by-Step Viva / Lab Demonstration
 
-1. Select **Sign & send** and then **Verify at receiver**. The message is accepted.
-2. Sign another message, edit `amount` in the network JSON, and verify. It is rejected because the signature no longer matches.
-3. Send and accept a packet, then use **Replay last packet** and verify it again. It is rejected because the sequence number has already been used.
-4. Use **Rotate session key** and verify an old packet. It is rejected because it was signed with the old key.
+1. **Normal Flow**: Click **1. Sign & submit grade** then **2. Registrar verify grade**. The grade record is verified and accepted.
+2. **Data Modification Attack**: Click **1. Sign & submit grade**. In the **Untrusted Campus Network** panel, edit `"Final Grade: F"` to `"Final Grade: A+"` or change `"Score: 42/100"` to `"Score: 95/100"`, then click **2. Registrar verify grade**. The Registrar rejects it with **TAMPERING DETECTED** because the HMAC signature fails to match.
+3. **Replay Attack**: Accept a valid grade packet, click **Replay packet**, and click **2. Registrar verify grade**. The Registrar rejects it with **REPLAY BLOCKED** because the sequence number has already been processed.
+4. **Session Key Rotation**: Click **Rotate session key** and attempt to verify an older packet. Verification fails because it was signed with the old secret key.
 
-## Project structure
+## Project Structure
 
 ```text
-app.py       # Tkinter application and cryptographic verification logic
-README.md    # Setup and project explanation
+app.py       # GUI application and HMAC-SHA256 cryptographic verification logic
+README.md    # Lab setup, threat model, and viva demonstration guide
 ```
 
-## Academic note
+## Academic & Defense Note
 
-Use the documentation in your own words and include your own screenshots, observations, and test cases. This project is designed as an independent implementation rather than a rewritten copy of another student's work.
+Include your own screenshots, observations, and test logs in your project report. This project models message integrity and authenticity concepts at the application layer without requiring complex database dependencies.
