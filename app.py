@@ -34,15 +34,19 @@ class SecureTransferLab(tk.Tk):
     def __init__(self) -> None:
         super().__init__()
         self.title(APP_TITLE)
-        self.minsize(1160, 800)
-        self.geometry("1340x860")
+        self.minsize(1180, 820)
+        self.geometry("1360x880")
         self.configure(bg="#f1f5f9")
         self.key = secrets.token_bytes(32)
         self.sequence = 1
         self.last_accepted_sequence = 0
+        self.passed_count = 0
+        self.blocked_count = 0
         self.audit: list[AuditEvent] = []
+        
         self._build_styles()
         self._build_ui()
+        self._bind_hotkeys()
         self._new_message()
 
     def _build_styles(self) -> None:
@@ -97,20 +101,24 @@ class SecureTransferLab(tk.Tk):
         
         header_right = ttk.Frame(header, style="Header.TFrame")
         header_right.pack(side="right")
-        ttk.Label(header_right, text="🔒 SESSION KEY: ACTIVE (HMAC-SHA256)", background="#064e3b", foreground="#6ee7b7", font=("Segoe UI", 9, "bold"), padding=(12, 6)).pack(anchor="e", pady=2)
+        
+        self.stat_label = ttk.Label(header_right, text="📊 VERIFIED: 0  |  BLOCKED: 0", background="#1e293b", foreground="#f8fafc", font=("Segoe UI", 9, "bold"), padding=(10, 5))
+        self.stat_label.pack(anchor="e", pady=(0, 4))
+        
+        ttk.Label(header_right, text="🔒 SESSION KEY: ACTIVE (HMAC-SHA256)", background="#064e3b", foreground="#6ee7b7", font=("Segoe UI", 9, "bold"), padding=(10, 5)).pack(anchor="e")
 
         # Visual Demo Guide Ribbon
         guide = ttk.Frame(self, style="Guide.TFrame")
         guide.pack(fill="x", padx=28, pady=(10, 0))
-        guide_text = "💡 QUICK DEMO GUIDE:  Step 1 ➔ Click '1. Sign & Submit Grade'   |   Step 2 ➔ (Optional) Click an Attack Button   |   Step 3 ➔ Click '2. Registrar Verify Grade'"
+        guide_text = "💡 QUICK DEMO GUIDE:  Step 1 ➔ Click '1. Sign & Submit Grade' (F5)   |   Step 2 ➔ (Optional) Click Attack Button   |   Step 3 ➔ Click '2. Registrar Verify Grade' (F6)"
         ttk.Label(guide, text=guide_text, style="GuideText.TLabel").pack(anchor="w", padx=10)
 
         # Main Action Controls Bar
         controls = ttk.Frame(self, style="App.TFrame", padding=(28, 12, 28, 10))
         controls.pack(fill="x")
         ttk.Button(controls, text="＋ Reset New Grade", command=self._new_message, style="Secondary.TButton").pack(side="left")
-        ttk.Button(controls, text="1. Sign & Submit Grade", command=self._sign_and_send, style="Primary.TButton").pack(side="left", padx=8)
-        ttk.Button(controls, text="2. Registrar Verify Grade", command=self._verify, style="Action.TButton").pack(side="left")
+        ttk.Button(controls, text="1. Sign & Submit Grade [F5]", command=self._sign_and_send, style="Primary.TButton").pack(side="left", padx=8)
+        ttk.Button(controls, text="2. Registrar Verify Grade [F6]", command=self._verify, style="Action.TButton").pack(side="left")
         ttk.Button(controls, text="📥 Export Audit Log (CSV)", command=self._export_audit, style="Secondary.TButton").pack(side="right")
         ttk.Button(controls, text="🔑 Rotate Secret Key", command=self._rotate_key, style="Secondary.TButton").pack(side="right", padx=8)
 
@@ -183,6 +191,21 @@ class SecureTransferLab(tk.Tk):
             self.audit_view.heading(column, text=title)
             self.audit_view.column(column, width=width, anchor="w")
         self.audit_view.pack(fill="x")
+        
+        # Configure row color tags for treeview
+        self.audit_view.tag_configure("SIGNED", background="#eff6ff", foreground="#1e40af")
+        self.audit_view.tag_configure("TAMPERED", background="#fff1f2", foreground="#be123c")
+        self.audit_view.tag_configure("ACCEPTED", background="#f0fdf4", foreground="#15803d")
+        self.audit_view.tag_configure("REJECTED", background="#fef2f2", foreground="#b91c1c")
+        self.audit_view.tag_configure("REPLAY", background="#fffbeb", foreground="#b45309")
+        self.audit_view.tag_configure("KEY", background="#e0e7ff", foreground="#4338ca")
+
+    def _bind_hotkeys(self) -> None:
+        self.bind("<F5>", lambda e: self._sign_and_send())
+        self.bind("<F6>", lambda e: self._verify())
+
+    def _update_stats(self) -> None:
+        self.stat_label.configure(text=f"📊 VERIFIED: {self.passed_count}  |  BLOCKED: {self.blocked_count}")
 
     @staticmethod
     def _canonical_packet(sequence: int, message: str) -> bytes:
@@ -203,7 +226,7 @@ class SecureTransferLab(tk.Tk):
         self.sender_text.delete("1.0", "end")
         self.sender_text.insert("1.0", "Grade Record: Student STU-2024-8841 (Alex Johnson) | Course: CS301 Cryptography | Final Grade: F | Score: 42/100")
         self.network_text.delete("1.0", "end")
-        self._set_receiver("Ready. Click '1. Sign & Submit Grade' to send an authenticated packet.")
+        self._set_receiver("Ready. Click '1. Sign & Submit Grade' (F5) to send an authenticated packet.")
         self.sender_meta.configure(text="Sequence: pending\nHMAC-SHA256: pending")
         self.packet_info.configure(text="No grade packet in transit.")
         self._set_status("● WAITING FOR GRADE RECORD", "#f1f5f9", "#64748b")
@@ -218,10 +241,10 @@ class SecureTransferLab(tk.Tk):
         self.network_text.delete("1.0", "end")
         self.network_text.insert("1.0", pretty)
         self.sender_meta.configure(text=f"Sequence: #{packet['sequence']}\nHMAC-SHA256: {packet['hmac_sha256'][:28]}...")
-        self.packet_info.configure(text="Grade packet signed with HMAC. Now click '2. Registrar Verify Grade' OR use an attack button.")
+        self.packet_info.configure(text="Grade packet signed with HMAC. Now click '2. Registrar Verify Grade' (F6) OR use an attack button.")
         self._set_receiver("Grade packet in transit. Registrar waiting for verification call.")
         self._set_status("● SIGNED: Grade record signed with secret key & sent.", "#dbeafe", "#1d4ed8")
-        self._log("Grade record sent", "SIGNED", f"Sequence #{packet['sequence']} signed with HMAC-SHA256 key")
+        self._log("Grade record sent", "SIGNED", f"Sequence #{packet['sequence']} signed with HMAC-SHA256 key", tag="SIGNED")
 
     def _attack_tamper_grade(self) -> None:
         raw = self.network_text.get("1.0", "end-1c").strip()
@@ -240,7 +263,7 @@ class SecureTransferLab(tk.Tk):
                 self.network_text.insert("1.0", pretty)
                 self.packet_info.configure(text="⚠️ ATTACK EXECUTED: Grade altered from 'F' to 'A+' in network! HMAC signature was NOT updated.")
                 self._set_status("⚠️ ATTACK SIMULATED: Grade tampered to A+. Click Verify to test Registrar detection.", "#fef3c7", "#b45309")
-                self._log("Attack Simulation", "TAMPERED", "Modified grade payload to 'A+' without updating secret HMAC signature")
+                self._log("Attack Simulation", "TAMPERED", "Modified grade payload to 'A+' without updating secret HMAC signature", tag="TAMPERED")
         except json.JSONDecodeError:
             messagebox.showwarning(APP_TITLE, "The network payload must be valid JSON.")
 
@@ -261,7 +284,7 @@ class SecureTransferLab(tk.Tk):
                 self.network_text.insert("1.0", pretty)
                 self.packet_info.configure(text="⚠️ ATTACK EXECUTED: Score altered from 42 to 95 in network! HMAC signature was NOT updated.")
                 self._set_status("⚠️ ATTACK SIMULATED: Score tampered to 95. Click Verify to test Registrar detection.", "#fef3c7", "#b45309")
-                self._log("Attack Simulation", "TAMPERED", "Modified score payload to '95/100' without updating secret HMAC signature")
+                self._log("Attack Simulation", "TAMPERED", "Modified score payload to '95/100' without updating secret HMAC signature", tag="TAMPERED")
         except json.JSONDecodeError:
             messagebox.showwarning(APP_TITLE, "The network payload must be valid JSON.")
 
@@ -272,7 +295,7 @@ class SecureTransferLab(tk.Tk):
             self.network_text.insert("1.0", json.dumps(packet, ensure_ascii=False, indent=2))
             self.packet_info.configure(text="🔄 REPLAY SIMULATION: Re-submitting existing packet to test Registrar sequence memory.")
             self._set_status("🔄 REPLAY SIMULATION: Click '2. Registrar Verify Grade' to test replay protection.", "#fef3c7", "#b45309")
-            self._log("Replay simulation", "NOTICE", f"Sequence #{packet.get('sequence', '?')} re-submitted")
+            self._log("Replay simulation", "REPLAY", f"Sequence #{packet.get('sequence', '?')} re-submitted", tag="REPLAY")
         except json.JSONDecodeError:
             messagebox.showwarning(APP_TITLE, "The network payload must be valid JSON.")
 
@@ -291,16 +314,22 @@ class SecureTransferLab(tk.Tk):
 
         expected_signature = self._signature(sequence, message)
         if sequence <= self.last_accepted_sequence:
-            self._reject("REPLAY BLOCKED", f"Sequence #{sequence} has already been recorded (Last recorded: #{self.last_accepted_sequence}). Duplicate packet rejected!")
+            self.blocked_count += 1
+            self._update_stats()
+            self._reject("REPLAY BLOCKED", f"Sequence #{sequence} has already been recorded (Last recorded: #{self.last_accepted_sequence}). Duplicate packet rejected!", tag="REPLAY")
         elif not hmac.compare_digest(supplied_signature, expected_signature):
-            self._reject("TAMPERING DETECTED", "HMAC Signature Mismatch! Grade payload was modified in transit. Attack blocked!")
+            self.blocked_count += 1
+            self._update_stats()
+            self._reject("TAMPERING DETECTED", "HMAC Signature Mismatch! Grade payload was modified in transit. Attack blocked!", tag="REJECTED")
         else:
             self.last_accepted_sequence = sequence
+            self.passed_count += 1
+            self._update_stats()
             self._set_receiver(f"✅ GRADE RECORD VERIFIED & SAVED BY REGISTRAR!\n\nSequence: #{sequence}\n\nAccepted Content:\n{message}\n\nHMAC Signature: VALID ✅\nProfessor Authentication: VERIFIED ✅")
             self._set_status("✅ ACCEPTED: Grade record authenticated and saved by Registrar.", "#dcfce7", "#15803d")
-            self._log("Registrar verification", "ACCEPTED", f"Sequence #{sequence} passed HMAC and replay freshness checks")
+            self._log("Registrar verification", "ACCEPTED", f"Sequence #{sequence} passed HMAC and replay freshness checks", tag="ACCEPTED")
 
-    def _reject(self, result: str, details: str) -> None:
+    def _reject(self, result: str, details: str, tag: str = "REJECTED") -> None:
         if "TAMPERING" in result:
             icon = "❌"
             bg_col = "#fee2e2"
@@ -311,13 +340,13 @@ class SecureTransferLab(tk.Tk):
             fg_col = "#b45309"
         self._set_receiver(f"{icon} {result}\n\n{details}\n\nThe Registrar REJECTED the grade packet. It was NOT saved to student records.")
         self._set_status(f"{icon} REJECTED: {result}", bg_col, fg_col)
-        self._log("Registrar verification", result, details)
+        self._log("Registrar verification", result, details, tag=tag)
 
     def _rotate_key(self) -> None:
         self.key = secrets.token_bytes(32)
         self.last_accepted_sequence = 0
         self._set_status("🔑 KEY ROTATED: New session key generated. Old packets will fail verification.", "#e0e7ff", "#4338ca")
-        self._log("Key rotation", "COMPLETE", "Session key replaced; Registrar sequence memory reset")
+        self._log("Key rotation", "COMPLETE", "Session key replaced; Registrar sequence memory reset", tag="KEY")
 
     def _export_audit(self) -> None:
         if not self.audit:
@@ -330,7 +359,7 @@ class SecureTransferLab(tk.Tk):
             writer = csv.DictWriter(handle, fieldnames=["timestamp", "action", "result", "details"])
             writer.writeheader()
             writer.writerows(asdict(event) for event in self.audit)
-        self._log("Audit export", "COMPLETE", f"Saved security activity to {filename}")
+        self._log("Audit export", "COMPLETE", f"Saved security activity to {filename}", tag="KEY")
 
     def _set_receiver(self, value: str) -> None:
         self.receiver_text.configure(state="normal")
@@ -342,10 +371,10 @@ class SecureTransferLab(tk.Tk):
         self.status_frame.configure(bg=bg_color)
         self.status.configure(text=value, bg=bg_color, fg=fg_color)
 
-    def _log(self, action: str, result: str, details: str) -> None:
+    def _log(self, action: str, result: str, details: str, tag: str = "SIGNED") -> None:
         event = AuditEvent(datetime.now().strftime("%Y-%m-%d %H:%M:%S"), action, result, details)
         self.audit.append(event)
-        self.audit_view.insert("", "end", values=(event.timestamp, event.action, event.result, event.details))
+        self.audit_view.insert("", "end", values=(event.timestamp, event.action, event.result, event.details), tags=(tag,))
         children = self.audit_view.get_children()
         if children:
             self.audit_view.see(children[-1])
