@@ -7,6 +7,26 @@
 
 ---
 
+# INDEX
+
+| SR NO | Topic | PAGE NO |
+| :---: | :--- | :---: |
+| **1** | Abstract | 2 |
+| **2** | Introduction | 2 |
+| **3** | Problem Statement | 2 |
+| **4** | Objectives | 2 |
+| **5** | Technologies Used | 3 |
+| **6** | Software Requirements | 3 |
+| **7** | System Architecture | 3 |
+| **8** | Project Modules | 4 |
+| **9** | Working | 4 |
+| **10** | Data Modification Attack Explanation | 4 |
+| **11** | Prevention Of Data Modification Attack | 5 |
+| **12** | Outputs (Screenshots of Application Pages) | 6 |
+| **13** | Outcome | 8 |
+
+---
+
 ## ABSTRACT:
 
 Information security has become a critical pillar of modern academic and institutional communication systems, as sensitive administrative and student record data are transmitted across computer networks every day. During data transmission, malicious attackers or unauthorized users may attempt to intercept and modify the original information—such as altering academic marks or grades—which leads to unauthorized privileges, compromised record integrity, and loss of institutional trust. Such an attack is classified as a **Data Modification Attack**, an **Active Attack** in Information and Network Security. Additionally, an attacker may re-submit a previously valid packet, known as a **Replay Attack**.
