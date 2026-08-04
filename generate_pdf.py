@@ -326,8 +326,28 @@ def build_pdf(filename="PROJECT_DOCUMENTATION.pdf"):
     story.append(Paragraph("3. <b>Secret Key Rotation</b>: Re-keys session to limit credential exposure.", bullet_style))
     story.append(Paragraph("4. <b>Audit Trail</b>: Exportable CSV logs for forensic tracking.", bullet_style))
 
+    # OUTPUT & TEST SCENARIOS
+    story.append(Paragraph("11. OUTPUT & TEST SCENARIO DEMONSTRATION", h1_style))
+    story.append(HRFlowable(width="100%", thickness=0.5, color=PRIMARY_BLUE, spaceAfter=6))
+    
+    outputs = [
+        ("Output Scenario 1: Initial System State (Idle)",
+         "Application launches in an idle state. Panel 01 displays default grade record ('Final Grade: F | Score: 42/100'). Panel 02 has no packet in transit. Panel 03 displays '● WAITING FOR GRADE RECORD'."),
+        ("Output Scenario 2: Grade Signing & Transmission (Sequence #1)",
+         "Professor clicks <code>1. Sign & Submit Grade [F5]</code>. App computes HMAC-SHA256 signature for Sequence #1 using 256-bit secret key. Audit log appends: <code>[SIGNED] Sequence #1 signed with HMAC-SHA256 key</code>."),
+        ("Output Scenario 3: Transmitting Packet in Insecure Medium (Sequence #2)",
+         "Professor signs Sequence #2. Panel 02 displays structured JSON packet with <code>sequence: 2</code>, payload message, and signature <code>ce5e151a...</code>. Registrar Status: <code>● SIGNED: Grade record signed & sent.</code>"),
+        ("Output Scenario 4: Attack Simulation (Data Modification F -> A+)",
+         "Attacker clicks <code>⚡ Tamper (F -> A+)</code>. Payload string is altered from 'Grade: F' to 'Grade: A+' in transit. The signature remains unchanged (<code>ce5e151a...</code>). System displays: <code>⚠️ ATTACK EXECUTED: Grade altered to A+! HMAC was NOT updated.</code>"),
+        ("Output Scenario 5: Registrar Verification & Attack Rejection",
+         "Registrar clicks <code>2. Registrar Verify Grade [F6]</code>. System re-computes expected HMAC over modified payload ('Grade: A+'), detects HMAC mismatch, rejects packet with <code>❌ TAMPERING DETECTED</code>, updates blocked stats, and appends a red audit log entry.")
+    ]
+    for out_title, out_desc in outputs:
+        story.append(Paragraph(f"• <b>{out_title}</b>:<br/>&nbsp;&nbsp;{out_desc}", bullet_style))
+        story.append(Spacer(1, 2))
+
     # OUTCOME & CONCLUSION
-    story.append(Paragraph("11. OUTCOME & CONCLUSION", h1_style))
+    story.append(Paragraph("12. OUTCOME & CONCLUSION", h1_style))
     story.append(HRFlowable(width="100%", thickness=0.5, color=PRIMARY_BLUE, spaceAfter=6))
     story.append(Paragraph(
         "The project successfully demonstrates the concept of a <b>Data Modification Attack</b> and <b>Replay Attack</b> within an active Information and Network Security context. The developed Python/Tkinter application provides a hands-on, practical simulation of how cryptographic techniques protect sensitive university grade records from unauthorized tampering and replay attempts.",

@@ -236,26 +236,55 @@ An active attack where a valid signed packet is re-sent by an adversary at a lat
 
 ---
 
-## SCREENSHOTS / OUTPUT DEMONSTRATION:
+## 12. OUTPUT & TEST SCENARIO DEMONSTRATION
 
-### Scenario 1: Normal Grade Submission (Verified & Accepted)
-- **Action**: Click `1. Sign & Submit Grade` ➔ Click `2. Registrar Verify Grade`.
-- **Status Output**: `✅ ACCEPTED: Grade record authenticated and saved by Registrar.`
-- **Audit Log**: `[ACCEPTED] Sequence #1 passed HMAC and replay freshness checks`.
+The application provides an interactive, visual 5-step operational demonstration of grade record transmission, attack simulation, and Registrar integrity verification:
 
-### Scenario 2: Data Modification Attack (Grade Altered F ➔ A+)
-- **Action**: Click `1. Sign & Submit Grade` ➔ Click `⚡ Tamper (F ➔ A+)` ➔ Click `2. Registrar Verify Grade`.
-- **Status Output**: `❌ REJECTED: TAMPERING DETECTED: HMAC Signature Mismatch!`
-- **Audit Log**: `[REJECTED] HMAC Signature Mismatch! Grade payload was modified in transit.`
+### Output Scenario 1: Initial System State (System Ready / Idle)
+- **Description**: The application launches in a clean idle state with all three panels initialized.
+- **Panel Status**:
+  - *Professor (Sender)*: Displays default grade record (`Student STU-2024-8841 | CS301 | Grade: F | Score: 42/100`).
+  - *Untrusted Network*: No packet in transit.
+  - *Registrar (Receiver)*: `● WAITING FOR GRADE RECORD`.
+- **Security Audit Log**: Log table initialized.
 
-### Scenario 3: Replay Attack (Duplicate Packet Re-submitted)
-- **Action**: Click `🔄 Replay Packet` ➔ Click `2. Registrar Verify Grade`.
-- **Status Output**: `⚠️ REJECTED: REPLAY BLOCKED: Sequence #1 has already been recorded.`
-- **Audit Log**: `[REPLAY] Sequence #1 has already been recorded. Duplicate packet rejected!`
+### Output Scenario 2: Grade Record Signing & Transmission (Sequence #1)
+- **Action**: Professor clicks `1. Sign & Submit Grade [F5]`.
+- **System Operation**: Calculates HMAC-SHA256 signature for Sequence `#1` using secret key.
+- **Audit Log Entry**: `[SIGNED] Grade record sent | Sequence #1 signed with HMAC-SHA256 key`.
+
+### Output Scenario 3: Transmitting Packet in Insecure Medium (Sequence #2)
+- **Action**: Professor signs Sequence `#2`.
+- **Network Panel View**: Transmits structured JSON packet:
+  ```json
+  {
+    "sequence": 2,
+    "message": "Grade Record: Student STU-2024-8841 (Alex Johnson) | Course: CS301 Cryptography | Final Grade: F | Score: 42/100",
+    "hmac_sha256": "ce5e151a015ea1437da2569577b773ff054eb77de84f8b66efe65a5fa73b5049"
+  }
+  ```
+- **Registrar Status**: `● SIGNED: Grade record signed with secret key & sent.`
+
+### Output Scenario 4: Attack Simulation (Data Modification Attack F ➔ A+)
+- **Action**: Attacker clicks `⚡ Tamper (F ➔ A+)` in the Untrusted Campus Network panel.
+- **Network Modification**: Payload string is altered from `Final Grade: F` to `Final Grade: A+`. Crucially, the HMAC signature remains unchanged (`ce5e151a...`), simulating an unauthorized in-flight change.
+- **System Warning**: `⚠️ ATTACK EXECUTED: Grade altered from 'F' to 'A+' in network! HMAC signature was NOT updated.`
+- **Audit Log Entry**: `[TAMPERED] Attack Simulation | Modified grade payload to 'A+' without updating secret HMAC signature`.
+
+### Output Scenario 5: Registrar Verification & Attack Rejection
+- **Action**: Registrar clicks `2. Registrar Verify Grade [F6]`.
+- **Cryptographic Verification**:
+  1. Registrar re-computes HMAC over received message (`Final Grade: A+`).
+  2. Compares expected digest vs received digest (`ce5e151a...`).
+  3. Detects HMAC Mismatch (`Expected != Received`).
+- **Registrar Decision Output**:
+  - `❌ TAMPERING DETECTED: HMAC Signature Mismatch! Grade payload was modified in transit. Attack blocked!`
+  - Status Banner: Red `❌ REJECTED: TAMPERING DETECTED`.
+- **Audit Log Entry**: `[TAMPERING DETECTED] Registrar verification | HMAC Signature Mismatch! Grade payload was modified in transit. Attack blocked!`.
 
 ---
 
-## OUTCOME & CONCLUSION:
+## 13. OUTCOME & CONCLUSION
 
 The project successfully demonstrates the concept of a **Data Modification Attack** and **Replay Attack** within an active Information and Network Security context. The developed Python/Tkinter application provides a hands-on, practical simulation of how cryptographic techniques protect sensitive university grade records from unauthorized tampering and replay attempts.
 
