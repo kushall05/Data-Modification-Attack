@@ -3,7 +3,7 @@ import sys
 from reportlab.lib.pagesizes import A4
 from reportlab.lib import colors
 from reportlab.platypus import (
-    SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak, KeepTogether, HRFlowable
+    SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak, KeepTogether, HRFlowable, Image
 )
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY, TA_LEFT
@@ -326,25 +326,42 @@ def build_pdf(filename="PROJECT_DOCUMENTATION.pdf"):
     story.append(Paragraph("3. <b>Secret Key Rotation</b>: Re-keys session to limit credential exposure.", bullet_style))
     story.append(Paragraph("4. <b>Audit Trail</b>: Exportable CSV logs for forensic tracking.", bullet_style))
 
-    # OUTPUT & TEST SCENARIOS
+    # OUTPUT & TEST SCENARIOS WITH EMBEDDED SCREENSHOT IMAGES
+    story.append(PageBreak())
     story.append(Paragraph("11. OUTPUT & TEST SCENARIO DEMONSTRATION", h1_style))
-    story.append(HRFlowable(width="100%", thickness=0.5, color=PRIMARY_BLUE, spaceAfter=6))
+    story.append(HRFlowable(width="100%", thickness=0.5, color=PRIMARY_BLUE, spaceAfter=8))
     
     outputs = [
-        ("Output Scenario 1: Initial System State (Idle)",
-         "Application launches in an idle state. Panel 01 displays default grade record ('Final Grade: F | Score: 42/100'). Panel 02 has no packet in transit. Panel 03 displays '● WAITING FOR GRADE RECORD'."),
-        ("Output Scenario 2: Grade Signing & Transmission (Sequence #1)",
-         "Professor clicks <code>1. Sign & Submit Grade [F5]</code>. App computes HMAC-SHA256 signature for Sequence #1 using 256-bit secret key. Audit log appends: <code>[SIGNED] Sequence #1 signed with HMAC-SHA256 key</code>."),
+        ("Output Scenario 1: Initial System State (Idle / Ready)",
+         "Application launches in a clean idle state. Panel 01 displays default grade record ('Final Grade: F | Score: 42/100'). Panel 02 has no packet in transit. Panel 03 displays '● WAITING FOR GRADE RECORD'.",
+         "screenshots/output_scenario_1.png"),
+         
+        ("Output Scenario 2: Grade Record Signing & Transmission (Sequence #1)",
+         "Professor clicks <code>1. Sign & Submit Grade [F5]</code>. App computes HMAC-SHA256 signature for Sequence #1 using 256-bit secret key. Audit log appends: <code>[SIGNED] Sequence #1 signed with HMAC-SHA256 key</code>.",
+         "screenshots/output_scenario_2.png"),
+         
         ("Output Scenario 3: Transmitting Packet in Insecure Medium (Sequence #2)",
-         "Professor signs Sequence #2. Panel 02 displays structured JSON packet with <code>sequence: 2</code>, payload message, and signature <code>ce5e151a...</code>. Registrar Status: <code>● SIGNED: Grade record signed & sent.</code>"),
+         "Professor signs Sequence #2. Panel 02 displays structured JSON packet with <code>sequence: 2</code>, payload message, and signature <code>ce5e151a...</code>. Registrar Status: <code>● SIGNED: Grade record signed & sent.</code>",
+         "screenshots/output_scenario_3.png"),
+         
         ("Output Scenario 4: Attack Simulation (Data Modification F -> A+)",
-         "Attacker clicks <code>⚡ Tamper (F -> A+)</code>. Payload string is altered from 'Grade: F' to 'Grade: A+' in transit. The signature remains unchanged (<code>ce5e151a...</code>). System displays: <code>⚠️ ATTACK EXECUTED: Grade altered to A+! HMAC was NOT updated.</code>"),
+         "Attacker clicks <code>⚡ Tamper (F -> A+)</code>. Payload string is altered from 'Grade: F' to 'Grade: A+' in transit. The signature remains unchanged (<code>ce5e151a...</code>). System displays: <code>⚠️ ATTACK EXECUTED: Grade altered to A+! HMAC was NOT updated.</code>",
+         "screenshots/output_scenario_4.png"),
+         
         ("Output Scenario 5: Registrar Verification & Attack Rejection",
-         "Registrar clicks <code>2. Registrar Verify Grade [F6]</code>. System re-computes expected HMAC over modified payload ('Grade: A+'), detects HMAC mismatch, rejects packet with <code>❌ TAMPERING DETECTED</code>, updates blocked stats, and appends a red audit log entry.")
+         "Registrar clicks <code>2. Registrar Verify Grade [F6]</code>. System re-computes expected HMAC over modified payload ('Grade: A+'), detects HMAC mismatch, rejects packet with <code>❌ TAMPERING DETECTED</code>, updates blocked stats, and appends a red audit log entry.",
+         "screenshots/output_scenario_5.png")
     ]
-    for out_title, out_desc in outputs:
-        story.append(Paragraph(f"• <b>{out_title}</b>:<br/>&nbsp;&nbsp;{out_desc}", bullet_style))
-        story.append(Spacer(1, 2))
+    
+    for out_title, out_desc, img_path in outputs:
+        scenario_elements = []
+        scenario_elements.append(Paragraph(f"<b>{out_title}</b>", ParagraphStyle('ScenTitle', parent=body_style, fontName='Helvetica-Bold', fontSize=10, textColor=PRIMARY_BLUE)))
+        scenario_elements.append(Paragraph(out_desc, body_style))
+        if os.path.exists(img_path):
+            scenario_elements.append(Spacer(1, 4))
+            scenario_elements.append(Image(img_path, width=470, height=215))
+            scenario_elements.append(Spacer(1, 10))
+        story.append(KeepTogether(scenario_elements))
 
     # OUTCOME & CONCLUSION
     story.append(Paragraph("12. OUTCOME & CONCLUSION", h1_style))
@@ -365,7 +382,7 @@ def build_pdf(filename="PROJECT_DOCUMENTATION.pdf"):
 
     # Build PDF with dynamic Page X of Y footer
     doc.build(story, canvasmaker=NumberedCanvas)
-    print(f"PDF successfully generated: {filename}")
+    print(f"PDF successfully generated with embedded images: {filename}")
 
 if __name__ == "__main__":
     output_path = "PROJECT_DOCUMENTATION.pdf"
